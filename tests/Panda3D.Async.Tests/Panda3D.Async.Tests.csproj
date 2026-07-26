@@ -16,4 +16,17 @@
   <ItemGroup>
     <ProjectReference Include="../../src/Panda3D.Async/Panda3D.Async.csproj" />
   </ItemGroup>
+
+  <!--
+    The native runtime, so tests that actually reach the engine can run. Chain affinity is only
+    observable with a real AsyncTaskManager and real AsyncFutures, and without this
+    DispatcherTable.GetCurrent() throws on the first native call rather than answering.
+    Matches the samples; RID-specific because the runtimes are.
+  -->
+  <ItemGroup>
+      <PackageReference Include="Panda3D.Runtime.linux-x64" Version="1.11.0-preview.*" />
+      <PackageReference Include="Panda3D.Runtime.psx-arm64" Version="1.11.0-preview.*" />
+      <PackageReference Include="Panda3D.Runtime.osx-x64" Version="1.11.0-preview.*" />
+      <PackageReference Include="Panda3D.Runtime.win-x64" Version="1.11.0-preview.*" />
+  </ItemGroup>
 </Project>

@@ -280,6 +280,7 @@ internal sealed class WhenAllFuturesSource :
 
     PandaTaskCompletionSourceCore<byte> _core;
     IAsyncFuture? _future;
+    TaskChainDispatcher? _capturedDispatcher;
     public WhenAllFuturesSource? NextNode { get; set; }
 
     WhenAllFuturesSource() {}
@@ -290,6 +291,7 @@ internal sealed class WhenAllFuturesSource :
         }
         s._core.Reset();
         s._future = gathered;
+        s._capturedDispatcher = null;
 
         if (gathered.Done()) {
             s._core.TrySetResult(default);
@@ -322,7 +324,31 @@ internal sealed class WhenAllFuturesSource :
 
     PandaTaskStatus IPandaTaskSource.GetStatus(short token) => _core.GetStatus(token);
     PandaTaskStatus IPandaTaskSource.UnsafeGetStatus() => _core.UnsafeGetStatus();
-    void IPandaTaskSource.OnCompleted(Action<object?> c, object? s, short token)
-        => _core.OnCompleted(c, s, token);
+    
+    void IPandaTaskSource.OnCompleted(Action<object?> continuation, object? state, short token) {
+        if (_capturedDispatcher is null) {
+            var d = DispatcherTable.GetCurrent();
+            if (d is not null) {
+                Interlocked.CompareExchange(ref _capturedDispatcher, d, null);
+            }
+        }
+
+        var dispatcher = _capturedDispatcher;
+        if (dispatcher is null) {
+            // Not awaited from a chain at all — a console test, say. Resume on the signalling thread,
+            // which is what the caller implicitly asked for by not being on one.
+            _core.OnCompleted(continuation, state, token);
+            return;
+        }
+
+        _core.OnCompleted(
+            static s => {
+                var (disp, cont, st) = ((TaskChainDispatcher, Action<object?>, object?))s!;
+                disp.Post(() => cont(st));
+            },
+            (dispatcher, continuation, state),
+            token);
+    }
+
     void IPandaTaskSource.GetResult(short token) => _core.GetResult(token);
 }
