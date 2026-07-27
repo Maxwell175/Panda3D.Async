@@ -39,23 +39,23 @@ internal sealed class AsteroidsGame {
     static readonly string TexturesRoot = AssetsRoot + "/textures";
 
     // ------ engine state ------
-    IGraphicsEngine engine = null!;
-    IGraphicsWindow window = null!;
+    GraphicsEngine engine = null!;
+    GraphicsWindow window = null!;
     ILoader loader = null!;
-    IClockObject clock = null!;
+    ClockObject clock = null!;
     Randomizer rng = null!;
     IAsyncTaskManager taskManager = null!;
     DataGraphTraverser dgTraverser = null!;
 
     // ------ scene ------
-    INodePath render = null!;
-    INodePath cameraRoot = null!;
-    INodePath aspect2d = null!;
-    INodePath planeModel = null!;
-    INodePath ship = null!;
-    INodePath dataRoot = null!;
+    NodePath render = null!;
+    NodePath cameraRoot = null!;
+    NodePath aspect2d = null!;
+    NodePath planeModel = null!;
+    NodePath ship = null!;
+    NodePath dataRoot = null!;
     TextNode statusText = null!;
-    INodePath statusLabel = null!;
+    NodePath statusLabel = null!;
 
     // ------ textures ------
     ITexture shipTex = null!;
@@ -74,7 +74,7 @@ internal sealed class AsteroidsGame {
     double nextBulletTime;
 
     sealed class AsteroidState {
-        public INodePath Node = null!;
+        public NodePath Node = null!;
         public ITexture Tex = null!;
         public float VX, VZ;
     }
@@ -82,7 +82,7 @@ internal sealed class AsteroidsGame {
     readonly List<AsteroidState> asteroids = new();
 
     sealed class BulletState {
-        public INodePath Node = null!;
+        public NodePath Node = null!;
         public float VX, VZ;
     }
 
@@ -124,7 +124,7 @@ internal sealed class AsteroidsGame {
         wp.SetTitle("Panda3D C# Asteroids — async/await edition");
 
         var output = engine.MakeOutput(pipe, "window", 0, fb, wp,
-            (int)GraphicsPipe_BufferCreationFlags.BF_require_window)
+            (int)GraphicsPipeBufferCreationFlags.BfRequireWindow)
             ?? throw new InvalidOperationException("make_output returned null");
         window = output.CastTo<GraphicsWindow>()
             ?? throw new InvalidOperationException("Output is not a GraphicsWindow");
@@ -162,7 +162,7 @@ internal sealed class AsteroidsGame {
         aspect2d = new NodePath("aspect2d");
         aspect2d.SetDepthTest(false);
         aspect2d.SetDepthWrite(false);
-        aspect2d.SetTransparency(TransparencyAttrib_Mode.M_alpha);
+        aspect2d.SetTransparency(TransparencyAttribMode.MAlpha);
         aspect2d.SetBin("unsorted", 0);
         var cam2d = new Camera("camera2d");
         var lens2d = new OrthographicLens();
@@ -192,18 +192,18 @@ internal sealed class AsteroidsGame {
         ship = LoadObject(shipTex, 1f, 0, 0, SpritePos, true);
 
         float ar = 800f / 600f;
-        Label("Panda3D: Asteroids (async/await)", ar - 0.1f, -1f + 0.02f, 0.07f, TextProperties_Alignment.A_right);
-        Label("ESC: Quit", -ar + 0.07f, 1f - 0.10f, 0.05f, TextProperties_Alignment.A_left);
-        Label("[Left]: Turn Left", -ar + 0.07f, 1f - 0.16f, 0.05f, TextProperties_Alignment.A_left);
-        Label("[Right]: Turn Right", -ar + 0.07f, 1f - 0.22f, 0.05f, TextProperties_Alignment.A_left);
-        Label("[Up]: Accelerate", -ar + 0.07f, 1f - 0.28f, 0.05f, TextProperties_Alignment.A_left);
-        Label("[Space]: Fire", -ar + 0.07f, 1f - 0.34f, 0.05f, TextProperties_Alignment.A_left);
+        Label("Panda3D: Asteroids (async/await)", ar - 0.1f, -1f + 0.02f, 0.07f, TextPropertiesAlignment.ARight);
+        Label("ESC: Quit", -ar + 0.07f, 1f - 0.10f, 0.05f, TextPropertiesAlignment.ALeft);
+        Label("[Left]: Turn Left", -ar + 0.07f, 1f - 0.16f, 0.05f, TextPropertiesAlignment.ALeft);
+        Label("[Right]: Turn Right", -ar + 0.07f, 1f - 0.22f, 0.05f, TextPropertiesAlignment.ALeft);
+        Label("[Up]: Accelerate", -ar + 0.07f, 1f - 0.28f, 0.05f, TextPropertiesAlignment.ALeft);
+        Label("[Space]: Fire", -ar + 0.07f, 1f - 0.34f, 0.05f, TextPropertiesAlignment.ALeft);
         string mode = RuntimeFeature.IsDynamicCodeCompiled ? "Shared" : "NativeAOT";
-        Label($"C# • {mode} • Panda3D.Async", -ar + 0.07f, 1f - 0.42f, 0.04f, TextProperties_Alignment.A_left);
+        Label($"C# • {mode} • Panda3D.Async", -ar + 0.07f, 1f - 0.42f, 0.04f, TextPropertiesAlignment.ALeft);
 
         statusText = new TextNode("status");
         SetText(statusText, "");
-        statusText.SetAlign(TextProperties_Alignment.A_center);
+        statusText.SetAlign(TextPropertiesAlignment.ACenter);
         statusText.SetTextColor(new LVecBase4f(1, 1, 1, 1));
         statusText.SetShadowColor(new LVecBase4f(0, 0, 0, 0.5f));
         statusText.SetShadow(new LVecBase2f(0.04f, 0.04f));
@@ -416,7 +416,7 @@ internal sealed class AsteroidsGame {
 
     void AsteroidHit(int index) {
         var ast = asteroids[index];
-        float oldScale = ast.Node.GetScale().GetX();
+        float oldScale = ast.Node.GetScale().X;
 
         if (oldScale <= AstMinScale) {
             ast.Node.RemoveNode();
@@ -483,32 +483,32 @@ internal sealed class AsteroidsGame {
     //  Helpers
     // ====================================================================
 
-    INodePath LoadObject(ITexture tex, float scale, float x, float z, float depth, bool transparency) {
+    NodePath LoadObject(ITexture tex, float scale, float x, float z, float depth, bool transparency) {
         var obj = planeModel.CopyTo(cameraRoot);
         Pos(obj, x, depth, z);
         Scale(obj, scale);
         obj.SetBin("unsorted", 0);
         obj.SetDepthTest(false);
-        if (transparency) obj.SetTransparency((TransparencyAttrib_Mode)1);
+        if (transparency) obj.SetTransparency((TransparencyAttribMode)1);
         obj.SetTexture(tex, 1);
         return obj;
     }
 
-    INodePath LoadModel(string path) {
-        var node = loader.LoadSync(Filename.FromOsSpecific(path))
+    NodePath LoadModel(string path) {
+        var node = loader.LoadSync(path)
             ?? throw new InvalidOperationException($"Could not load model: {path}");
         return new NodePath(node);
     }
 
     ITexture LoadTexture(string path) {
-        var tex = TexturePool.LoadTexture(Filename.FromOsSpecific(path))
+        var tex = TexturePool.LoadTexture(path)
             ?? throw new InvalidOperationException($"Could not load texture: {path}");
-        tex.SetWrapU(SamplerState_WrapMode.WM_clamp);
-        tex.SetWrapV(SamplerState_WrapMode.WM_clamp);
+        tex.SetWrapU(SamplerStateWrapMode.WmClamp);
+        tex.SetWrapV(SamplerStateWrapMode.WmClamp);
         return tex;
     }
 
-    void MoveWrapped(INodePath obj, float vx, float vz, float dt) {
+    void MoveWrapped(NodePath obj, float vx, float vz, float dt) {
         float x = obj.GetX() + vx * dt;
         float z = obj.GetZ() + vz * dt;
         float rad = obj.GetSx() * 0.5f;
@@ -519,7 +519,7 @@ internal sealed class AsteroidsGame {
         Pos(obj, x, obj.GetY(), z);
     }
 
-    void Label(string text, float x, float z, float scale, TextProperties_Alignment align) {
+    void Label(string text, float x, float z, float scale, TextPropertiesAlignment align) {
         var tn = new TextNode("label");
         SetText(tn, text);
         tn.SetAlign(align);
@@ -539,6 +539,6 @@ internal sealed class AsteroidsGame {
     bool Down(int btn) => mouseWatcher != null && btn != 0 && mouseWatcher.IsButtonDown(btn);
 
     static void SetText(TextNode n, string t) { n.SetText(t); n.ForceUpdate(); }
-    static void Pos(INodePath n, float x, float y, float z) { using var p = new LPoint3f(x, y, z); n.SetPos(p); }
-    static void Scale(INodePath n, float s) { using var v = new LVecBase3f(s, s, s); n.SetScale(v); }
+    static void Pos(NodePath n, float x, float y, float z) { using var p = new LPoint3f(x, y, z); n.SetPos(p); }
+    static void Scale(NodePath n, float s) { using var v = new LVecBase3f(s, s, s); n.SetScale(v); }
 }

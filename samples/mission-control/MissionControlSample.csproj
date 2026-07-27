@@ -10,8 +10,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Panda3D.Interop" Version="1.11.0-preview.4096" />
-    <PackageReference Include="Panda3D.Runtime.linux-x64" Version="1.11.0-preview.4096" />
+    <PackageReference Include="Panda3D.Interop" Version="1.11.0-preview.*" />
+    <PackageReference Include="Panda3D.Runtime.linux-x64" Version="1.11.0-preview.*" />
   </ItemGroup>
 
   <ItemGroup>

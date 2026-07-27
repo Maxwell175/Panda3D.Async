@@ -49,27 +49,27 @@ internal sealed class MissionControl {
     static readonly string SaveFile     = AppRoot + "/data/save.json";
 
     // ─── engine ─────────────────────────────────────────────────────
-    IGraphicsEngine engine = null!;
-    IGraphicsWindow window = null!;
+    GraphicsEngine engine = null!;
+    GraphicsWindow window = null!;
     ILoader loader = null!;
-    IClockObject clock = null!;
+    ClockObject clock = null!;
     IAsyncTaskManager taskManager = null!;
     DataGraphTraverser dgTraverser = null!;
 
     // ─── scene ──────────────────────────────────────────────────────
-    INodePath render = null!;
-    INodePath cameraRoot = null!;
-    INodePath aspect2d = null!;
-    INodePath dataRoot = null!;
-    INodePath skybox = null!;
-    INodePath sun = null!;
-    INodePath systemRoot = null!;       // parent of all planets
-    INodePath progressBarBg = null!;
-    INodePath progressBarFill = null!;
+    NodePath render = null!;
+    NodePath cameraRoot = null!;
+    NodePath aspect2d = null!;
+    NodePath dataRoot = null!;
+    NodePath skybox = null!;
+    NodePath sun = null!;
+    NodePath systemRoot = null!;       // parent of all planets
+    NodePath progressBarBg = null!;
+    NodePath progressBarFill = null!;
 
     // ─── loaded resources ───────────────────────────────────────────
-    INodePath sphereModel = null!;
-    INodePath skyModel = null!;
+    NodePath sphereModel = null!;
+    NodePath skyModel = null!;
     readonly Dictionary<string, ITexture> textures = new(StringComparer.OrdinalIgnoreCase);
 
     // ─── HUD ────────────────────────────────────────────────────────
@@ -103,8 +103,8 @@ internal sealed class MissionControl {
     // ─── model state ────────────────────────────────────────────────
     sealed class Planet {
         public required string Name;
-        public required INodePath OrbitRoot;   // rotates around sun
-        public required INodePath Body;        // textured sphere child of OrbitRoot
+        public required NodePath OrbitRoot;   // rotates around sun
+        public required NodePath Body;        // textured sphere child of OrbitRoot
         public required ITexture Tex;
         public float OrbitRadius;
         public float OrbitOmega;               // rad/sec
@@ -172,7 +172,7 @@ internal sealed class MissionControl {
         wp.SetTitle("Panda3D.Async — Mission Control");
 
         var output = engine.MakeOutput(pipe, "window", 0, fb, wp,
-            (int)GraphicsPipe_BufferCreationFlags.BF_require_window)
+            (int)GraphicsPipeBufferCreationFlags.BfRequireWindow)
             ?? throw new InvalidOperationException("make_output returned null");
         window = output.CastTo<GraphicsWindow>()
             ?? throw new InvalidOperationException("Output is not a GraphicsWindow");
@@ -225,7 +225,7 @@ internal sealed class MissionControl {
         aspect2d = new NodePath("aspect2d");
         aspect2d.SetDepthTest(false);
         aspect2d.SetDepthWrite(false);
-        aspect2d.SetTransparency(TransparencyAttrib_Mode.M_alpha);
+        aspect2d.SetTransparency(TransparencyAttribMode.MAlpha);
         aspect2d.SetBin("unsorted", 0);
         var cam2d = new Camera("camera2d");
         var lens2d = new OrthographicLens();
@@ -244,9 +244,9 @@ internal sealed class MissionControl {
     void LoadBootstrapAssets() {
         // Just enough to render the loading screen.  The rest comes
         // through the parallel-async LoadingPhaseAsync below.
-        sphereModel = new NodePath(loader.LoadSync(Filename.FromOsSpecific(ModelsRoot + "/sphere.egg.pz"))
+        sphereModel = new NodePath(loader.LoadSync(ModelsRoot + "/sphere.egg.pz")
             ?? throw new InvalidOperationException("sphere.egg.pz missing"));
-        skyModel = new NodePath(loader.LoadSync(Filename.FromOsSpecific(ModelsRoot + "/skybox.egg.pz"))
+        skyModel = new NodePath(loader.LoadSync(ModelsRoot + "/skybox.egg.pz")
             ?? throw new InvalidOperationException("skybox.egg.pz missing"));
         textures["stars"] = LoadTexture("stars");
     }
@@ -283,17 +283,17 @@ internal sealed class MissionControl {
         // HUD — static labels first.
         const float ar = 1280f / 720f;
         Label("Panda3D.Async  ::  Mission Control",
-            -ar + 0.04f, 1f - 0.05f, 0.055f, TextProperties_Alignment.A_left);
-        Label("[F] fetch telemetry   [P] ping", -ar + 0.04f, 1f - 0.13f, 0.040f, TextProperties_Alignment.A_left);
-        Label("[R] recompute orbits  [G] add planet", -ar + 0.04f, 1f - 0.18f, 0.040f, TextProperties_Alignment.A_left);
-        Label("[S] save  [L] load    [C] cancel", -ar + 0.04f, 1f - 0.23f, 0.040f, TextProperties_Alignment.A_left);
-        Label("[ESC] quit", -ar + 0.04f, 1f - 0.28f, 0.040f, TextProperties_Alignment.A_left);
+            -ar + 0.04f, 1f - 0.05f, 0.055f, TextPropertiesAlignment.ALeft);
+        Label("[F] fetch telemetry   [P] ping", -ar + 0.04f, 1f - 0.13f, 0.040f, TextPropertiesAlignment.ALeft);
+        Label("[R] recompute orbits  [G] add planet", -ar + 0.04f, 1f - 0.18f, 0.040f, TextPropertiesAlignment.ALeft);
+        Label("[S] save  [L] load    [C] cancel", -ar + 0.04f, 1f - 0.23f, 0.040f, TextPropertiesAlignment.ALeft);
+        Label("[ESC] quit", -ar + 0.04f, 1f - 0.28f, 0.040f, TextPropertiesAlignment.ALeft);
 
         // Dynamic HUD slots.
-        statusText    = MakeDynamicText( 0,           -0.93f, 0.045f, TextProperties_Alignment.A_center);
-        httpText      = MakeDynamicText( ar - 0.04f,   1f - 0.05f, 0.045f, TextProperties_Alignment.A_right);
-        telemetryText = MakeDynamicText(-ar + 0.04f,  -0.40f, 0.035f, TextProperties_Alignment.A_left);
-        progressText  = MakeDynamicText( 0,           -0.05f, 0.06f,  TextProperties_Alignment.A_center);
+        statusText    = MakeDynamicText( 0,           -0.93f, 0.045f, TextPropertiesAlignment.ACenter);
+        httpText      = MakeDynamicText( ar - 0.04f,   1f - 0.05f, 0.045f, TextPropertiesAlignment.ARight);
+        telemetryText = MakeDynamicText(-ar + 0.04f,  -0.40f, 0.035f, TextPropertiesAlignment.ALeft);
+        progressText  = MakeDynamicText( 0,           -0.05f, 0.06f,  TextPropertiesAlignment.ACenter);
 
         // Loading bar — fill is anchored to its left edge and scaled.
         progressBarBg   = MakeQuad(-0.4f, 0.4f, -0.10f, -0.07f, new LVecBase4f(0.10f, 0.10f, 0.15f, 0.85f));
@@ -744,9 +744,9 @@ internal sealed class MissionControl {
         if (Interlocked.Exchange(ref spawnRunning, 1) != 0) return;
         try {
             statusLine = "loading model async...";
-            var opts = new LoaderOptions((int)LoaderOptions_LoaderFlags.LF_no_cache);
+            var opts = new LoaderOptions((int)LoaderOptionsLoaderFlags.LfNoCache);
             var req = loader.MakeAsyncRequest(
-                Filename.FromOsSpecific(ModelsRoot + "/sphere.egg.pz"), opts);
+                ModelsRoot + "/sphere.egg.pz", opts);
             loader.LoadAsync(req);
             ct.ThrowIfCancellationRequested();
 
@@ -872,14 +872,14 @@ internal sealed class MissionControl {
 
     ITexture LoadTexture(string name) {
         var path = TexturesRoot + "/" + name + ".jpg";
-        var tex = TexturePool.LoadTexture(Filename.FromOsSpecific(path))
+        var tex = TexturePool.LoadTexture(path)
             ?? throw new InvalidOperationException("load failed: " + path);
-        tex.SetWrapU(SamplerState_WrapMode.WM_repeat);
-        tex.SetWrapV(SamplerState_WrapMode.WM_repeat);
+        tex.SetWrapU(SamplerStateWrapMode.WmRepeat);
+        tex.SetWrapV(SamplerStateWrapMode.WmRepeat);
         return tex;
     }
 
-    void Label(string text, float x, float z, float scale, TextProperties_Alignment align) {
+    void Label(string text, float x, float z, float scale, TextPropertiesAlignment align) {
         var tn = new TextNode("label");
         tn.SetText(text);
         tn.ForceUpdate();
@@ -895,7 +895,7 @@ internal sealed class MissionControl {
         np.SetScale(new LVecBase3f(scale, scale, scale));
     }
 
-    TextNode MakeDynamicText(float x, float z, float scale, TextProperties_Alignment align) {
+    TextNode MakeDynamicText(float x, float z, float scale, TextPropertiesAlignment align) {
         var tn = new TextNode($"dyn-{x:0.00}-{z:0.00}");
         tn.SetText("");
         tn.ForceUpdate();
@@ -911,13 +911,13 @@ internal sealed class MissionControl {
         return tn;
     }
 
-    INodePath MakeQuad(float left, float right, float bottom, float top, LVecBase4f color) {
+    NodePath MakeQuad(float left, float right, float bottom, float top, LVecBase4f color) {
         var cm = new CardMaker("quad");
         cm.SetFrame(left, right, bottom, top);
         cm.SetColor(color);
         var node = cm.Generate();
         var np = aspect2d.AttachNewNode(node);
-        np.SetTransparency(TransparencyAttrib_Mode.M_alpha);
+        np.SetTransparency(TransparencyAttribMode.MAlpha);
         np.SetDepthTest(false);
         np.SetBin("fixed", 0);
         return np;
