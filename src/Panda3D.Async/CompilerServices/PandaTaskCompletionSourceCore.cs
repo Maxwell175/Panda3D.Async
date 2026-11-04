@@ -96,10 +96,16 @@ public struct PandaTaskCompletionSourceCore<T> {
             return;
         }
 
-        if (Interlocked.CompareExchange(ref _continuation, continuation, null) != null) {
+        // The state is written before the continuation is published: a completion on
+        // another thread runs the continuation the moment it can see it, with whatever
+        // state is there by then.
+        if (Volatile.Read(ref _continuation) != null) {
             throw new InvalidOperationException("PandaTaskSource does not support multi-await.");
         }
         _continuationState = state;
+        if (Interlocked.CompareExchange(ref _continuation, continuation, null) != null) {
+            throw new InvalidOperationException("PandaTaskSource does not support multi-await.");
+        }
 
         // Race resolution: TrySetX may have flipped status after our snapshot but
         // before our CAS — re-check and fire inline so the continuation isn't lost.
