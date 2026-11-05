@@ -5,7 +5,7 @@ on:
   pull_request:
   workflow_dispatch:
 
-# Builds and packs the Panda3D.Async library, then uploads the .nupkg as a build
+# Builds, tests and packs the Panda3D.Async library, then uploads the .nupkg as a build
 # artifact. There is no publish step — the package is published by hand from the
 # downloaded artifact.
 jobs:
@@ -30,6 +30,13 @@ jobs:
 
       - name: Build
         run: dotnet build src/Panda3D.Async/Panda3D.Async.csproj -c Release --no-restore
+
+      # The tests restore the same way, and run before anything is packed: a package is
+      # only uploaded from a commit whose tests pass.
+      - name: Test
+        run: |
+          dotnet restore tests/Panda3D.Async.Tests/Panda3D.Async.Tests.csproj --source https://api.nuget.org/v3/index.json
+          dotnet test tests/Panda3D.Async.Tests/Panda3D.Async.Tests.csproj -c Release --no-restore
 
       - name: Pack
         run: dotnet pack src/Panda3D.Async/Panda3D.Async.csproj -c Release --no-build -o artifacts
